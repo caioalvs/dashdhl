@@ -337,7 +337,6 @@ function buildBaseIndex(){
   });
 }
 // "#N/A", vazio ou "0" contam como sem valor
-function isNA(v){ const s = String(v == null ? '' : v).trim(); return !s || s === '0' || /^#n\/?a$/i.test(s); }
 // Acha a linha da Base por QUALQUER chave e diz o tipo: Protocolo (Rostering) ou Travel ID (Route).
 // As faixas de numeração não se sobrepõem, então dá pra confiar em qual índice bateu.
 function baseForId(id){
@@ -424,21 +423,7 @@ function enrichData(){
     // Coletas: H ("ETA 2ª perna") vira horário quando a rota TEM 2ª coleta ("NÃO" = 1 coleta só).
     // I ("Bipagem ETA 2ª perna") é a bipagem REAL da 2ª (vazio/"NÃO" = ainda não bipou).
     // Regra: a rota só deixa de "aguardar" quando bipou a 1ª E — se tem 2 coletas — também a 2ª.
-    const bipou1 = !!d.horarioReal;
-    d.tem2Coleta = !!parseDateBR(d.segundaBipagem);
-    const bipou2 = !!parseDateBR(d.segundaBipagemReal);
-    d.coletasCompletas = bipou1 && (!d.tem2Coleta || bipou2);
-    let cls = 'cinza', txt = 'Aguardando chegada';
-    d.atrasoMin = null;
-    if(d.coletasCompletas && d.horarioMax){
-      const diff = (new Date(d.horarioReal) - new Date(d.horarioMax)) / 60000; // minutos
-      if(diff < 0){ cls = 'verde'; txt = 'No prazo'; }
-      else { cls = 'vermelho'; txt = 'Atrasado'; d.atrasoMin = Math.round(diff); }
-    } else if(bipou1 && d.tem2Coleta && !bipou2){
-      txt = 'Aguardando 2ª coleta';   // 1ª bipada, falta a 2ª → continua na lista de "não biparam"
-    }
-    d.classificacao = cls;
-    d.classificacaoTexto = txt;
+    classificarEta(d);   // ops/regras.js
     // XPT é operação à parte — marca pra excluir do ETA (fica só na aba XPT)
     d.ehXpt = /xpt/i.test(`${d.rota||''} ${d.tipoRota||''}`);
     // Ocorrência (motivo em sistema) e causa raiz da Base — pra saber o PORQUÊ do atraso
@@ -454,19 +439,7 @@ function enrichData(){
     if(d.kmMedio == null){
       d.kmMedio = (d.substatus === 'Atrasado') ? 72 : ((d.kmFaltante || 0) > 500 ? 60 : 48);
     }
-    let cls = 'cinza', txt = 'Sem dado';
-    const q = d.kmMedio;
-    // km/h médio NEGATIVO = o cálculo estourou (já passou do prazo) → já atrasado e piorando.
-    // Vai pra "Possível atraso" e fica no topo (máxima prioridade).
-    d.kmNegativo = (q != null && q < 0);
-    if(q != null){
-      if(q < 0)        { cls = 'vermelho'; txt = 'Possível atraso'; }  // cálculo estourou
-      else if(q <= 46) { cls = 'verde';    txt = 'No prazo'; }
-      else if(q <= 55) { cls = 'amarelo';  txt = 'Risco'; }
-      else             { cls = 'vermelho'; txt = 'Possível atraso'; }
-    }
-    d.risco = cls;
-    d.riscoTexto = txt;
+    classificarEtd(d);   // ops/regras.js (km/h negativo = já atrasado, vai pro topo)
 
     // fallback de status SM p/ modo sample
     if(d.statusSM == null || d.statusSM === '') d.statusSM = d.statusSM || (d.velocidadeAtual===0 ? 'PARADO' : '');
@@ -3910,70 +3883,7 @@ function cell(row, letter){
   return (i >= 0 && cells[i] !== undefined) ? cells[i] : '';
 }
 
-/* ---- Helpers de leitura tolerante a nomes de coluna --------------------- */
-function normKey(s){
-  return String(s||'')
-    .toLowerCase()
-    .normalize('NFD').replace(/[̀-ͯ]/g,'') // tira acentos
-    .replace(/[^a-z0-9]+/g,' ').trim();
-}
-
-// Constrói um índice {chaveNormalizada: valor} uma vez por linha
-function indexRow(row){
-  const idx = {};
-  Object.keys(row).forEach(k => { idx[normKey(k)] = row[k]; });
-  return idx;
-}
-
-// pick(idx, ['eta origem','eta','horario'], '') — primeiro alias que existir e não-vazio
-function pick(idx, aliases, fallback=''){
-  for(const a of aliases){
-    const v = idx[normKey(a)];
-    if(v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
-  }
-  return fallback;
-}
-
-/* ---- Conversões de tipo (formatos BR) ----------------------------------- */
-// Aceita "18/06/2026 04:00", "18/06 04:00", "2026-06-18T04:00", "2026-06-18 04:00:00"
-function parseDateBR(v){
-  if(!v) return null;
-  const s = String(v).trim();
-  if(!s || /^#n\/?a$/i.test(s)) return null;
-  // já ISO?
-  if(/^\d{4}-\d{2}-\d{2}/.test(s)){
-    const d = new Date(s.replace(' ', 'T'));
-    return isNaN(d) ? null : d.toISOString();
-  }
-  // dd/mm[/aaaa] [hh:mm[:ss]]
-  const m = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*(?:(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-  if(m){
-    const dd = +m[1], mm = +m[2];
-    let yy = m[3] ? +m[3] : new Date().getFullYear();
-    if(yy < 100) yy += 2000;
-    const hh = m[4] ? +m[4] : 0, mi = m[5] ? +m[5] : 0, ss = m[6] ? +m[6] : 0;
-    const d = new Date(yy, mm-1, dd, hh, mi, ss);
-    return isNaN(d) ? null : d.toISOString();
-  }
-  const d = new Date(s);
-  return isNaN(d) ? null : d.toISOString();
-}
-
-// "1.234" -> 1234 ; "1.234,5" -> 1234.5 ; "" / "#N/A" -> null
-function parseNum(v){
-  if(v === null || v === undefined) return null;
-  let s = String(v).trim();
-  if(!s || /^#n\/?a$/i.test(s) || /sem/i.test(s)) return null;
-  s = s.replace(/[^\d.,\-]/g,'');
-  if(!s || s === '-' ) return null;
-  if(s.includes(',')){                       // formato BR: ponto = milhar, vírgula = decimal
-    s = s.replace(/\./g,'').replace(',', '.');
-  } else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)){ // só pontos em grupos de 3 = separador de milhar (ex.: 2.895, 1.234.567)
-    s = s.replace(/\./g,'');
-  }                                          // demais casos com 1 ponto = decimal (ex.: 12.5)
-  const n = parseFloat(s);
-  return isNaN(n) ? null : n;
-}
+/* normKey, indexRow, pick, parseDateBR, parseNum, isNA → ops/util.js */
 
 // Deriva a cor do semáforo (verde/amarelo/vermelho/cinza) a partir do texto
 function deriveClasse(texto){
