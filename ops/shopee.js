@@ -49,7 +49,7 @@
     const cptReal = dt(x, ['cpt real']);
     let kmMedio = num(x, ['km h media','km h medio']);
     const naoIniciada = !cptReal && !/cancel|finaliz/i.test(status + ' ' + statusSM);
-    if(naoIniciada && !kmMedio) kmMedio = null;   // 0 antes de sair = sem cálculo
+    if(naoIniciada) kmMedio = null;   // não saiu da origem: km/h da planilha não vale (igual MELI)
     const d = {
       protocolo:  txt(x, ['protocolo','lt']),
       rota:       txt(x, ['nomenclatura']),

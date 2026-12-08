@@ -39,6 +39,8 @@ d = etd({ 'Status SM':'FINALIZADO', 'Km/H(Média)':'0' });
 assert.strictEqual(d.finalizada, true);
 d = etd({ 'CPT REAL':'', 'Km/H(Média)':'0' });     // não saiu da origem
 assert.strictEqual(d.naoIniciada, true); assert.strictEqual(d.kmMedio, null); assert.strictEqual(d.risco, 'cinza');
+d = etd({ 'CPT REAL':'', 'Km/H(Média)':'48' });    // planilha calcula km/h, mas não saiu
+assert.strictEqual(d.naoIniciada, true); assert.strictEqual(d.kmMedio, null); assert.strictEqual(d.risco, 'cinza');
 d = etd({ 'Velocidade':'#N/A', 'Km/H(Média)':'50' });
 assert.strictEqual(d.velocidadeAtual, null); assert.strictEqual(d.risco, 'amarelo');
 
