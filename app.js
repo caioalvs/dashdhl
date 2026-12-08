@@ -1429,11 +1429,11 @@ function setNavBadge(id, kind){
   el.classList.remove('bad','warn'); if(kind) el.classList.add(kind);
 }
 function updateNavHealth(){
-  const etd = DASHBOARD_DATA.etd || [];
+  const etd = opRows('etd').filter(d => !d.finalizada);
   const etdBad  = etd.some(d => (!d.naoPrioritaria && d.risco === 'vermelho') || d.parado);
   const etdWarn = etd.some(d => !d.naoPrioritaria && d.risco === 'amarelo');
   setNavBadge('badgeEtd', etdBad ? 'bad' : (etdWarn ? 'warn' : ''));
-  const eta = DASHBOARD_DATA.eta || [];
+  const eta = opRows('eta');
   setNavBadge('badgeEta', eta.some(d => d.classificacao === 'vermelho') ? 'bad' : '');
 }
 
@@ -2929,6 +2929,7 @@ function showToast(msg, cls){
 }
 let _knownCrit = null;
 function checkNewCriticals(){
+  if(OP_ATIVA !== 'meli') return;   // alertas/toasts usam Base/SM do MELI
   const crit = buildAlerts().filter(a => a.cls === 'b-vermelho');
   const cur = new Set(crit.map(a => a.origem + ':' + a.protocolo));
   if(_knownCrit !== null){
@@ -3492,21 +3493,26 @@ function bindTabs(){
 function saveView(){
   try {
     const btn = document.querySelector('.tab-btn.active');
+    // filtros salvos são só do MELI: em Shopee/Amazon mantém os que já estavam guardados
+    const prev = JSON.parse(localStorage.getItem('dhl_view') || '{}');
+    const meli = OP_ATIVA === 'meli';
     localStorage.setItem('dhl_view', JSON.stringify({
       tab: btn ? btn.dataset.tab : 'eta',
-      eta: filters.eta, etd: filters.etd
+      eta: meli ? filters.eta : prev.eta, etd: meli ? filters.etd : prev.etd
     }));
   } catch(e){}
 }
 function restoreView(){
   try {
     const v = JSON.parse(localStorage.getItem('dhl_view') || '{}');
+    if(OP_ATIVA !== 'meli') return v.tab || 'eta';   // filtros salvos são do MELI
     if(v.eta) Object.keys(filters.eta).forEach(k => { if(v.eta[k] !== undefined) filters.eta[k] = v.eta[k]; });
     if(v.etd) Object.keys(filters.etd).forEach(k => { if(v.etd[k] !== undefined) filters.etd[k] = v.etd[k]; });
     return v.tab || 'eta';
   } catch(e){ return 'eta'; }
 }
 function activateTab(tab){
+  if(typeof OP_ATIVA !== 'undefined' && !opTemAba(OP_ATIVA, tab)) tab = 'eta';   // aba que a operação não tem
   const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
   if(btn) btn.click();
 }
@@ -3676,8 +3682,9 @@ function startTv(){
   document.body.classList.add('tv');
   const el = document.documentElement;
   if(el.requestFullscreen) el.requestFullscreen().catch(()=>{});
-  _tvIdx = 0; activateTab(TV_TABS[0]);
-  _tvTimer = setInterval(() => { _tvIdx = (_tvIdx + 1) % TV_TABS.length; activateTab(TV_TABS[_tvIdx]); }, 12000);
+  const tvTabs = () => { const t = TV_TABS.filter(x => opTemAba(OP_ATIVA, x)); return t.length > 1 ? t : ['eta','etd']; };
+  _tvIdx = 0; activateTab(tvTabs()[0]);
+  _tvTimer = setInterval(() => { const t = tvTabs(); _tvIdx = (_tvIdx + 1) % t.length; activateTab(t[_tvIdx]); }, 12000);
 }
 function stopTv(){
   document.body.classList.remove('tv');
