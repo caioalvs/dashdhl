@@ -7,7 +7,9 @@
     shopee: { rotulo:'Shopee', chave:'LT',        abas:['eta','etd'], csv:{
       eta:'https://docs.google.com/spreadsheets/d/e/2PACX-1vS_KSiKUvEgFK6xp6bg71C0RPBMMYjgOZDf_FkaNV57LS8fdmCKZaUpRAfSHOSag3B4O-PDF074I0c-/pub?single=true&output=csv&gid=1086792022',
       etd:'https://docs.google.com/spreadsheets/d/e/2PACX-1vS_KSiKUvEgFK6xp6bg71C0RPBMMYjgOZDf_FkaNV57LS8fdmCKZaUpRAfSHOSag3B4O-PDF074I0c-/pub?single=true&output=csv&gid=35212617' }, adaptador:'SHOPEE' },
-    amazon: { rotulo:'Amazon', chave:'VRID',      abas:['eta','etd'], csv:{ eta:'', etd:'' }, adaptador:'AMAZON' }
+    amazon: { rotulo:'Amazon', chave:'VRID',      abas:['eta','etd'], csv:{
+      eta:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQXYmvwgd23oxzZ3uKlEtR4rOhRxYQO_C-CW38oqZxak8ay_ZAmSDZBdTN82f0V6IizSq8Er5QNFBk3/pub?single=true&output=csv&gid=1647495398',
+      etd:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQXYmvwgd23oxzZ3uKlEtR4rOhRxYQO_C-CW38oqZxak8ay_ZAmSDZBdTN82f0V6IizSq8Er5QNFBk3/pub?single=true&output=csv&gid=1235963978' }, adaptador:'AMAZON' }
   };
   // true se a operação pode ser escolhida (MELI sempre; as outras com as 2 URLs)
   function operacaoDisponivel(op){

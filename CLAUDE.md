@@ -13,12 +13,19 @@ Painel web estático (HTML/CSS/JS puro, Chart.js pra gráficos, Leaflet pro mapa
 
 ## Arquitetura
 Tudo roda no navegador, sem build step/bundler:
-- **`index.html`** — estrutura, tema (amarelo `#FFCC00` / vermelho `#D40511` da DHL, fundo claro "premium"; tema escuro NOC opcional via `body.noc`), layout responsivo (sidebar no desktop, barra inferior no celular). Chart.js + Leaflet carregados no fim do `<body>`.
+- **`index.html`** — estrutura, tema (amarelo `#FFCC00` / vermelho `#D40511` da DHL, fundo claro "premium"; tema escuro NOC opcional via `body.noc`), layout "faixa amarela" (dez/2026): barra amarela no topo com seletor de operação **MELI | Shopee | Amazon** + abas horizontais (sem sidebar). Chart.js + Leaflet carregados no fim do `<body>`.
 - **`app.js`** (~2200+ linhas) — toda a lógica. Sem módulos; um arquivo carregado depois de `data.js`.
 - **`data.js`** — dados de **exemplo**, usados só quando `DATA_SOURCE = 'sample'`; em produção (`'sheets'`, valor atual) é ignorado.
 - **`coordenadas-service-centers.gs.txt`** — Apps Script de apoio (roda na planilha, não no painel): preenche a coluna H da aba Links com as coordenadas, resolvendo os links curtos do Maps. Re-rodável; pode ter gatilho diário.
 - **`historico-supabase-apps-script.gs.txt`** — Apps Script que, todo dia, lê a Base e envia as viagens **finalizadas** pro Supabase (histórico de longo prazo). Chave de upsert = `protocolo|trecho`. Usa a `service_role` (secret, só no script).
 - **`historico-supabase-setup.md`** — passo a passo pra criar o projeto Supabase + a tabela `viagens_historico` (SQL + RLS de leitura pública).
+
+### Operações (pasta `ops/`, dez/2026)
+- Ordem dos scripts no `index.html`: `data.js` → `ops/util.js` (normKey, pick, parseDateBR, parseNum…) → `ops/regras.js` (`classificarEta`/`classificarEtd`, mesmas regras nas 3) → `ops/shopee.js` → `ops/amazon.js` → `ops/operacoes.js` → `app.js`. Ao mudar um arquivo, subir o `?v=N` dele.
+- `OPERACOES` (`ops/operacoes.js`): MELI tem todas as abas; **Shopee** (chave LT, planilha "Controle de turno Shopee", abas ETA-CPT/ETD) e **Amazon** (chave VRID, "Controle de turno Amazon", abas ETA/ETD) só ETA e ETD. URLs = CSV publicado **só dessas 2 abas** (republicação automática ligada). Botão da operação some se faltar URL.
+- Adaptadores `SHOPEE`/`AMAZON` leem pelo **nome** do cabeçalho e devolvem o mesmo objeto do MELI já classificado; `faltando()` avisa coluna sumida na saúde dos dados. Canceladas saem; rota sem CPT real = não iniciada (sem km/h). Amazon aceita data gravada como serial (`46364,14861`).
+- Estado: `OP_ATIVA`, `OPS_DATA[op].eta/etd`, `opRows(tab)`, `setOperacao(op)`; operação escolhida fica em `localStorage` `dhl_op`. Fora do MELI: sem busca global, sem drawer de detalhe, sem filtros salvos; KPI de pacotes some se a coluna estiver vazia.
+- Testes: `node tests/regras.test.js`, `node tests/shopee.test.js`, `node tests/amazon.test.js` (cabeçalhos reais, valores inventados).
 
 ### Fonte de dados e ciclo de carga (`app.js`)
 - Config no topo: `DATA_SOURCE` (`'sample'`/`'sheets'`) e `SHEET_CSV` — mapa de URLs de CSV publicado (cada aba como CSV) para as abas:
