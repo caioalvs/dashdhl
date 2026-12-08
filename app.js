@@ -605,6 +605,9 @@ function renderEtdKpis(rows){
   $('#etd-kpi-parados').textContent = parados;
   $('#etd-kpi-posto').textContent   = posto;
   $('#etd-kpi-pacotes').textContent = pacotes.toLocaleString('pt-BR');
+  // operação sem coluna de pacotes preenchida: esconde o KPI (em vez de mostrar 0)
+  const kPac = $('#etd-kpi-pacotes') && $('#etd-kpi-pacotes').closest('.kpi-card');
+  if(kPac) kPac.hidden = OP_ATIVA !== 'meli' && !rows.some(d => d.pacotes != null);
 
   const naoPrio = rows.length - prio.length;
   $('#etd-readout').innerHTML = `
@@ -4233,8 +4236,35 @@ async function fetchTab(name){
 }
 
 // Busca todas as abas configuradas. Falha de uma aba não derruba as outras.
+// Shopee/Amazon: busca os CSVs ETA/ETD da operação, traduz pelo adaptador (ops/<op>.js)
+// e grava em OPS_DATA. Devolve a lista de problemas (HTTP, coluna que sumiu).
+async function carregarOperacao(op){
+  const o = OPERACOES[op], ad = window[o.adaptador], erros = [];
+  if(!operacaoDisponivel(op) || !ad) return erros;
+  await Promise.all(['eta','etd'].map(async tab => {
+    try {
+      const res = await fetch(o.csv[tab], { cache:'no-store' });
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = parseCsv(await res.text());
+      if(rows.length){
+        const falta = ad.faltando(tab, Object.keys(rows[0]));
+        if(falta.length) erros.push(`${o.rotulo} ${tab.toUpperCase()}: coluna não encontrada (${falta.join(', ')})`);
+      }
+      const map = tab === 'eta' ? ad.mapEta : ad.mapEtd;
+      OPS_DATA[op][tab] = rows.map(map).filter(d => d.protocolo && !d.cancelada);
+    } catch(e){
+      erros.push(`${o.rotulo} ${tab.toUpperCase()}: ${e.message || e}`);   // mantém o que já tinha
+    }
+  }));
+  return erros;
+}
+function carregarOperacoes(){
+  return Promise.all(Object.keys(OPS_DATA).map(carregarOperacao)).then(l => [].concat(...l));
+}
+
 async function loadFromSheets(){
   const names = Object.keys(SHEET_MAP);
+  const opsP = carregarOperacoes();
   const results = await Promise.allSettled(names.map(fetchTab));
   const errors = [];
   results.forEach((r, i) => {
@@ -4247,6 +4277,7 @@ async function loadFromSheets(){
   });
   DASHBOARD_DATA.lastUpdate = new Date().toISOString();
   DASHBOARD_DATA._lastSyncMs = Date.now();
+  errors.push(...await opsP);
   DASHBOARD_DATA._loadErrors = errors;
   if(errors.length) throw new Error(errors.join(' · '));
 }
