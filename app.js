@@ -199,7 +199,7 @@ function rebuildMs(container){
 }
 function currentFilterValues(tab,key){
   if(tab==='docs') return _docsMsVals[key] || [];   // calculado no renderDocs
-  const data = DASHBOARD_DATA[tab];
+  const data = opRows(tab);
   if(tab==='eta'){
     if(key==='classe') return uniqueSorted(data.map(d=>d.classificacaoTexto));
     if(key==='status') return uniqueSorted(data.map(d=>d.statusK || d.status));
@@ -228,7 +228,7 @@ function initEtdFilters(){
 /* ----------------------------------------------------------------------- */
 function getEtaFiltered(){
   const f = filters.eta;
-  return DASHBOARD_DATA.eta.filter(d => {
+  return opRows('eta').filter(d => {
     if(d.ehXpt) return false;   // XPT é operação à parte — vive só na aba XPT
     if(f.classe.length && !f.classe.includes(d.classificacaoTexto)) return false;
     if(f.status.length && !f.status.includes(d.statusK || d.status)) return false;
@@ -245,7 +245,7 @@ function getEtaFiltered(){
 
 function getEtdFiltered(){
   const f = filters.etd;
-  return DASHBOARD_DATA.etd.filter(d => {
+  return opRows('etd').filter(d => {
     if(d.finalizada) return false;   // viagem finalizada na base → não exibe
     if(d.ehXpt) return false;        // XPT é operação à parte — concentrada na aba XPT
     if(f.banda.length   && !f.banda.includes(d.risco)) return false;
@@ -841,6 +841,8 @@ function docCell(d){
 function protoTd(proto){
   const p = String(proto||'').trim();
   if(!p || p === '0') return `<td><span class="ocor-empty">—</span></td>`;
+  // Shopee/Amazon: a etiqueta é o nome da chave da operação (LT / VRID)
+  if(OP_ATIVA !== 'meli') return `<td><span class="mono">${escapeHtml(p)}</span> <span class="id-tag id-proto">${escapeHtml(OPERACOES[OP_ATIVA].chave)}</span></td>`;
   // Descobre o tipo pela Base: Protocolo (Rostering) ou Travel ID (Route). Default = Protocolo.
   const info = baseForId(p);
   const tipo = info ? info.tipo : 'Protocolo';
@@ -2902,6 +2904,7 @@ function bindRowDetails(){
     const gj = e.target.closest('.gx-jump');
     if(gj){ gestaoJump(gj.dataset.jump); return; }
     const tr = e.target.closest('.table-wrap tbody tr');
+    if(tr && OP_ATIVA !== 'meli') return;   // detalhe depende da Base/SM do MELI (v1)
     if(tr && !tr.querySelector('.empty-state')){
       const cell = tr.querySelector('.mono');
       const proto = cell ? cell.textContent.trim() : '';
@@ -3319,6 +3322,60 @@ function bindDescarga(){
   });
 }
 
+/* ---- Operação ativa (MELI / Shopee / Amazon) ------------------------------
+   OPERACOES vem de ops/operacoes.js. MELI usa DASHBOARD_DATA; as outras guardam
+   as linhas já traduzidas pelo adaptador em OPS_DATA. */
+let OP_ATIVA = 'meli';
+const OPS_DATA = { shopee:{ eta:[], etd:[] }, amazon:{ eta:[], etd:[] } };
+function opRows(tab){
+  if(OP_ATIVA === 'meli' || !OPS_DATA[OP_ATIVA]) return DASHBOARD_DATA[tab] || [];
+  return OPS_DATA[OP_ATIVA][tab] || [];
+}
+function opTemAba(op, tab){
+  const a = OPERACOES[op] && OPERACOES[op].abas;
+  return a === 'todas' || (Array.isArray(a) && a.includes(tab));
+}
+function setOperacao(op, opts = {}){
+  if(!operacaoDisponivel(op)) op = 'meli';
+  const mudou = op !== OP_ATIVA;
+  OP_ATIVA = op;
+  try { localStorage.setItem('dhl_op', op); } catch(e){}
+  $$('.op-btn').forEach(b => { b.classList.toggle('on', b.dataset.op === op); b.hidden = !operacaoDisponivel(b.dataset.op); });
+  $$('.tab-btn').forEach(b => { b.hidden = !opTemAba(op, b.dataset.tab); });
+  const gs = $('.gsearch'); if(gs) gs.style.display = (op === 'meli') ? '' : 'none';
+  if(mudou){   // filtros da operação anterior não valem pra nova
+    Object.keys(filters.eta).forEach(k => { filters.eta[k] = Array.isArray(filters.eta[k]) ? [] : ''; });
+    Object.keys(filters.etd).forEach(k => { filters.etd[k] = Array.isArray(filters.etd[k]) ? [] : ''; });
+    ['#f-eta-search','#f-etd-search'].forEach(id => { const i = $(id); if(i) i.value = ''; });
+  }
+  const ativa = document.querySelector('.tab-btn.active');
+  if(!ativa || ativa.hidden) activateTab('eta');
+  if(opts.render === false) return;
+  initEtaFilters(); initEtdFilters();
+  renderAll();
+  syncFilterUI('eta'); syncFilterUI('etd');
+}
+// ponto vermelho no botão da operação que tem crítico
+function atualizarPontosOp(){
+  const crit = (eta, etd) => eta.some(d => d.classificacao === 'vermelho' && !d.ehXpt)
+                          || etd.some(d => d.risco === 'vermelho' && !d.finalizada && !d.ehXpt && !d.naoPrioritaria && !d.naoIniciada);
+  $$('.op-btn').forEach(b => {
+    const op = b.dataset.op;
+    b.hidden = !operacaoDisponivel(op);
+    const eta = op === 'meli' ? (DASHBOARD_DATA.eta || []) : (OPS_DATA[op] ? OPS_DATA[op].eta : []);
+    const etd = op === 'meli' ? (DASHBOARD_DATA.etd || []) : (OPS_DATA[op] ? OPS_DATA[op].etd : []);
+    b.classList.toggle('crit', crit(eta, etd));
+  });
+}
+function bindOperacoes(){
+  $$('.op-btn').forEach(b => b.addEventListener('click', () => { if(b.dataset.op !== OP_ATIVA) setOperacao(b.dataset.op); }));
+}
+function operacaoSalva(){
+  let op = 'meli';
+  try { op = localStorage.getItem('dhl_op') || 'meli'; } catch(e){}
+  return operacaoDisponivel(op) ? op : 'meli';
+}
+
 function renderAll(){
   enrichData();
   // Line Haul (XPT é operação à parte, contada só na aba XPT)
@@ -3327,6 +3384,11 @@ function renderAll(){
   $('#badgeEtd').textContent = etdAtivos.length;
   $('#badgeXpt').textContent = DASHBOARD_DATA.xpt.length;
   $('#badgeVal').textContent = DASHBOARD_DATA.validacao.length;
+  if(OP_ATIVA !== 'meli'){
+    $('#badgeEta').textContent = opRows('eta').length;
+    $('#badgeEtd').textContent = opRows('etd').filter(d => !d.finalizada).length;
+  }
+  atualizarPontosOp();
   refreshEta();
   refreshEtd();
   renderXptTable();
@@ -3340,6 +3402,11 @@ function renderAll(){
   const aguard   = etdAtivos.filter(d => d.naoIniciada).length;
   const mm = $('#masthead-meta');
   if(mm) mm.textContent = `${emViagem} em viagem${aguard?` · ${aguard} aguardando início`:''} · ${etaAtras + etdCrit} exigindo atenção`;
+  if(mm && OP_ATIVA !== 'meli'){
+    const oe = opRows('eta'), od = opRows('etd').filter(d => !d.finalizada);
+    const att = oe.filter(d => d.classificacao === 'vermelho').length + od.filter(d => d.risco === 'vermelho').length;
+    mm.textContent = `${OPERACOES[OP_ATIVA].rotulo} · ${od.length} em viagem · ${att} exigindo atenção`;
+  }
   renderFleetMap();
   updateNavHealth();
   recordSnapshot();
@@ -3659,6 +3726,8 @@ async function boot(){
   bindDescarga();
   bindValidacao();
   bindDocs();
+  bindOperacoes();
+  setOperacao(operacaoSalva(), { render:false });
   { const xs = $('#f-xpt-search'); if(xs) xs.addEventListener('input', () => { _xptSearch = xs.value; renderXptTable(); }); }
   { const xst = $('#xpt-status'); if(xst) xst.addEventListener('change', () => { _xptStatus = xst.value; renderXptTable(); }); }
   { const xe = $('#xpt-export'); if(xe) xe.addEventListener('click', () => {
