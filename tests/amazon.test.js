@@ -48,6 +48,8 @@ assert.strictEqual(d.naoIniciada, false); assert.strictEqual(d.risco, 'verde');
 
 // ---- cabeçalho ausente
 assert.deepStrictEqual(AMAZON.faltando('eta', ETA_H), []);
+// 08/12/2026: planilha tirou "Status emissão" (painel não usa) — não é erro
+assert.deepStrictEqual(AMAZON.faltando('eta', ETA_H.filter(h => h !== 'Status emissão')), []);
 assert.deepStrictEqual(AMAZON.faltando('etd', ETD_H.filter(h => h !== 'Km/H(Média)')), ['Km/H(Média)']);
 
 console.log('ok amazon');

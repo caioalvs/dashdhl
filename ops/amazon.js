@@ -15,7 +15,7 @@
   const num = (x, al) => { const v = txt(x, al); return /^[\d.,\-\s]+$/.test(v) ? parseNum(v) : null; };
 
   const ESPERADOS = {
-    eta: ['VRID','Nomenclatura','Motorista','Cavalo','ETA ORIGEM','Bipagem Real','ETA 2ª COLETA','BIPAGEM 2ª COLETA','CPT PROGAMADO','Status de execução da carga','ORIGEM','DESTINO','Tipo_Viagem','CPT REAL','Status emissão'],
+    eta: ['VRID','Nomenclatura','Motorista','Cavalo','ETA ORIGEM','Bipagem Real','ETA 2ª COLETA','BIPAGEM 2ª COLETA','CPT PROGAMADO','Status de execução da carga','ORIGEM','DESTINO','Tipo_Viagem','CPT REAL'],
     etd: ['VRID','Nomenclatura','Cavalo','CPT Programado','CPT Real','ETA_Destino 1','ETA_Destino 2','ETA_Destino 3','Status de execução da carga','Origem','Destino','Tipo_Viagem','SM','Status SM','Posição','KM faltante','Km/H(Média)','Velocidade','Pacotes']
   };
   function faltando(tab, headers){
