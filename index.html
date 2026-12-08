@@ -693,36 +693,70 @@
     .lk-ml .lk-ml-word { display: none; }             /* só o símbolo do ML, economiza espaço */
     .ops-stats { gap: 10px; }
   }
+
+  /* ================= LAYOUT B (08/12/2026): topo amarelo + seletor de operação + abas horizontais ================= */
+  .app { display:block; }
+  .topbar { background: var(--yellow); backdrop-filter:none; border-top:none; border-bottom:none; box-shadow:none; padding: 10px 24px; position: static; }
+  .topbar .lk-tag { border-left-color: rgba(0,0,0,.15); }
+  .topbar .lk-tag b { color:#1a1400; }
+  .topbar .lk-tag span { color:#5a4a00; }
+  .topbar .live-pill { background: rgba(255,255,255,.65); }
+  .topbar .gsearch input { background: rgba(255,255,255,.8); border-color: transparent; }
+  .topbar { flex-wrap: wrap; row-gap: 8px; }
+  .topbar .lk-photo { height:32px; max-width:130px; }
+  .topbar-right { min-width:0; flex-wrap: wrap; justify-content:flex-end; margin-left:auto; }
+  .topbar .gsearch input { width:190px; }
+  .topbar-right { gap:8px; }
+  .topbar .live-pill { max-width:150px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .topbar .lk-tag span { max-width:180px; }
+  .op-seg { display:inline-flex; gap:2px; padding:3px; border-radius:999px; background: rgba(0,0,0,.08); margin-left:6px; flex-shrink:0; }
+  .op-btn { border:none; background:none; cursor:pointer; padding:6px 15px; border-radius:999px; font: 600 12.5px var(--font-body); color:#5a4a00; display:inline-flex; align-items:center; gap:6px; }
+  .op-btn:hover { background: rgba(255,255,255,.5); }
+  .op-btn.on { background: var(--red); color:#fff; }
+  .op-btn[hidden] { display:none; }
+  .op-dot { width:7px; height:7px; border-radius:50%; background: var(--red); display:none; }
+  .op-btn.on .op-dot { background:#fff; }
+  .op-btn.crit .op-dot { display:inline-block; }
+  .tabs-row { position: sticky; top:0; z-index:50; display:flex; align-items:stretch; gap:2px; padding: 0 20px; background: var(--bg-panel); border-bottom: 1px solid var(--border); box-shadow: 0 1px 0 rgba(16,24,40,.03); overflow-x:auto; scrollbar-width:none; }
+  .tabs-row::-webkit-scrollbar { display:none; }
+  .tabs-row .tab-btn { flex: none; border-radius:0; padding: 12px 13px 10px; gap:6px; font-size:12.5px; letter-spacing:.3px; border-bottom: 3px solid transparent; white-space:nowrap; color: var(--text-dim); }
+  .tabs-row .tab-btn .nav-ico { display:none; }
+  .tabs-row .tab-btn .nav-lbl { flex:none; }
+  .tabs-row .tab-btn:hover { background: var(--bg-panel-2); color: var(--text); }
+  .tabs-row .tab-btn.active { background:none; box-shadow:none; color: var(--text); border-bottom-color: var(--red); }
+  .tabs-row .tab-btn[hidden] { display:none; }
+  .tabs-row .tab-badge { display:inline-block; background: var(--bg-panel-2); color: var(--text-dim); font-size:10.5px; padding:1px 7px; min-width:20px; }
+  .tabs-row .tab-btn.active .tab-badge { background: var(--red); color:#fff; }
+  .tabs-clock { margin-left:auto; align-self:center; padding-left:16px; font-size:11px; color: var(--text-dim); white-space:nowrap; display:flex; gap:8px; align-items:baseline; }
+  .tabs-clock .clk-time { font: 600 13px var(--font-num); color: var(--text); }
+  .tabs-clock .clk-sec { font-size:10px; opacity:.6; margin-left:1px; }
+  body.noc .topbar { background: var(--yellow); }
+  body.noc .tabs-row { background:#0a0c10; border-bottom-color:#1d2129; }
+  body.noc .tabs-row .tab-btn.active { color:#fff; }
+  body.tv .tabs-row { display:none; }
+  @media print { .tabs-row, .op-seg { display:none !important; } }
+  @media (max-width: 1100px){ .topbar .lk-tag span { display:none; } }
+  @media (max-width: 760px){
+    .topbar { padding: 8px 12px; }
+    .topbar .logo-lockup { flex-wrap: nowrap; width:100%; justify-content: space-between; }
+    .topbar .lk-photo { height:26px; max-width:100px; }
+    .topbar-right { width:100%; flex-wrap: nowrap; margin-left:0; }
+    .topbar .gsearch { flex:1; min-width:0; order:-1; }
+    .topbar .gsearch input { width:100%; }
+    .topbar .live-pill, .topbar .hide-mobile { display:none !important; }
+    .op-seg { margin-left:0; }
+    .op-btn { padding:5px 11px; font-size:12px; }
+    .tabs-row { padding: 0 6px; }
+    .tabs-row .tab-btn { flex-direction: row; padding: 10px 10px 8px; font-size:11.5px; min-width:auto; }
+    .tabs-row .tab-btn .nav-ico { display:none; }
+    .tabs-row .tab-badge { display:inline-block; }
+    .tabs-clock { display:none; }
+  }
 </style>
 </head>
 <body>
 <div class="app">
 
-  <aside class="sidebar">
-    <div class="side-top">
-      <div class="side-mark">
-        <img class="side-logo" src="dhl.svg" alt="DHL" onerror="sideLogoFail(this)">
-        <div class="dhl-chip" style="display:none">DHL</div>
-        <div class="side-name"><b>Tracking</b>Operações</div>
-      </div>
-    </div>
-    <nav class="side-nav">
-      <div class="nav-label">Comando</div>
-      <button class="tab-btn" data-tab="alertas"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><span class="nav-lbl">ALERTAS</span><span class="tab-badge" id="badgeAlertas">0</span></button>
-      <div class="nav-label" style="margin-top:8px">Operação</div>
-      <button class="tab-btn" data-tab="gestao"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="7"/><rect x="12" y="7" width="3" height="11"/><rect x="17" y="4" width="3" height="14"/></svg></span><span class="nav-lbl">GESTÃO</span></button>
-      <button class="tab-btn active" data-tab="eta"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12l4 4 4-4"/></svg></span><span class="nav-lbl">ETA</span><span class="tab-badge" id="badgeEta">0</span></button>
-      <button class="tab-btn" data-tab="etd"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="14" height="12" rx="1.5"/><path d="M15 8h4l4 4v4h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg></span><span class="nav-lbl">ETD</span><span class="tab-badge" id="badgeEtd">0</span></button>
-      <button class="tab-btn" data-tab="descarga"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M8 9l4 4 4-4"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg></span><span class="nav-lbl">DESCARGA</span><span class="tab-badge" id="badgeDescarga">0</span></button>
-      <button class="tab-btn" data-tab="xpt"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="nav-lbl">XPT</span><span class="tab-badge" id="badgeXpt">0</span></button>
-      <button class="tab-btn" data-tab="validacao"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="nav-lbl">PORTAL</span><span class="tab-badge" id="badgeVal">0</span></button>
-      <button class="tab-btn" data-tab="docs"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg></span><span class="nav-lbl">DOCUMENTAÇÃO</span><span class="tab-badge" id="badgeDocs">0</span></button>
-      <div class="nav-label" style="margin-top:8px">Visão</div>
-      <button class="tab-btn" data-tab="mapa"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span class="nav-lbl">MAPA</span><span class="tab-badge" id="badgeMapa">0</span></button>
-      <button class="tab-btn" data-tab="relatorios"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h4M8 17h6"/></svg></span><span class="nav-lbl">RELATÓRIOS</span></button>
-    </nav>
-    <div class="side-foot" id="side-clock">—</div>
-  </aside>
 
   <div class="content">
     <header class="topbar">
@@ -731,19 +765,12 @@
           <img class="lk-photo" src="dhl.svg" alt="DHL" onerror="brandImgRetry(this,'dhl.png')">
           <div class="lk-dhl"><div class="lk-dhl-word">DHL</div><div class="lk-dhl-bars"><i></i><i></i><i></i></div></div>
         </div>
-        <div class="lk-x">✕</div>
-        <div class="lk-brand">
-          <img class="lk-photo" src="mercado-livre.svg" alt="Mercado Livre" onerror="brandImgRetry(this,'mercado-livre.png')">
-          <div class="lk-ml">
-            <svg width="34" height="24" viewBox="0 0 34 24" aria-label="Mercado Livre">
-              <ellipse cx="17" cy="12" rx="16" ry="11" fill="#FFE600"/>
-              <path d="M7 13 q4 -5 8 -2 q2 -3 5 -1 q3 1 7 2 q-2 4 -6 3 q-1 2 -4 1 q-1 2 -4 0 q-4 -2 -6 -4 z" fill="#2D3277"/>
-              <circle cx="11" cy="11" r="1.4" fill="#FFE600"/>
-            </svg>
-            <div class="lk-ml-word"><b>mercado</b><span>livre</span></div>
-          </div>
-        </div>
         <div class="lk-tag"><b>Torre de Controle</b><span id="masthead-meta">—</span></div>
+        <div class="op-seg" id="op-seg" role="tablist" aria-label="Operação">
+          <button class="op-btn on" data-op="meli">MELI<span class="op-dot"></span></button>
+          <button class="op-btn" data-op="shopee">Shopee<span class="op-dot"></span></button>
+          <button class="op-btn" data-op="amazon">Amazon<span class="op-dot"></span></button>
+        </div>
       </div>
       <div class="topbar-right">
         <div class="gsearch">
@@ -755,9 +782,22 @@
         <button id="printBtn" class="icon-btn hide-mobile" title="Imprimir / Exportar PDF">🖨</button>
         <button id="tvBtn" class="icon-btn hide-mobile" title="Modo telão (tela cheia rotativa)">⛶</button>
         <button id="themeBtn" title="Alternar modo NOC (tela escura)">🌙</button>
-        <button id="refreshBtn">↻ Atualizar dados</button>
+        <button id="refreshBtn">↻ Atualizar</button>
       </div>
     </header>
+    <nav class="tabs-row" aria-label="Abas">
+      <button class="tab-btn" data-tab="alertas"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><span class="nav-lbl">ALERTAS</span><span class="tab-badge" id="badgeAlertas">0</span></button>
+      <button class="tab-btn" data-tab="gestao"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="7"/><rect x="12" y="7" width="3" height="11"/><rect x="17" y="4" width="3" height="14"/></svg></span><span class="nav-lbl">GESTÃO</span></button>
+      <button class="tab-btn active" data-tab="eta"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12l4 4 4-4"/></svg></span><span class="nav-lbl">ETA</span><span class="tab-badge" id="badgeEta">0</span></button>
+      <button class="tab-btn" data-tab="etd"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="14" height="12" rx="1.5"/><path d="M15 8h4l4 4v4h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg></span><span class="nav-lbl">ETD</span><span class="tab-badge" id="badgeEtd">0</span></button>
+      <button class="tab-btn" data-tab="descarga"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M8 9l4 4 4-4"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg></span><span class="nav-lbl">DESCARGA</span><span class="tab-badge" id="badgeDescarga">0</span></button>
+      <button class="tab-btn" data-tab="xpt"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="nav-lbl">XPT</span><span class="tab-badge" id="badgeXpt">0</span></button>
+      <button class="tab-btn" data-tab="validacao"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="nav-lbl">PORTAL</span><span class="tab-badge" id="badgeVal">0</span></button>
+      <button class="tab-btn" data-tab="docs"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg></span><span class="nav-lbl">DOCUMENTAÇÃO</span><span class="tab-badge" id="badgeDocs">0</span></button>
+      <button class="tab-btn" data-tab="mapa"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span class="nav-lbl">MAPA</span><span class="tab-badge" id="badgeMapa">0</span></button>
+      <button class="tab-btn" data-tab="relatorios"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h4M8 17h6"/></svg></span><span class="nav-lbl">RELATÓRIOS</span></button>
+      <span class="tabs-clock" id="side-clock">—</span>
+    </nav>
 
     <main>
 

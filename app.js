@@ -3562,11 +3562,11 @@ function bindFilters(){
       loadFromSheets()
         .then(()=>{ initEtaFilters(); initEtdFilters(); renderAll(); btn.textContent = '✓ Atualizado'; })
         .catch(e=>{ setStatus('⚠ ' + e.message); btn.textContent = '⚠ Erro'; })
-        .finally(()=> setTimeout(()=>{ btn.textContent = '↻ Atualizar dados'; }, 1800));
+        .finally(()=> setTimeout(()=>{ btn.textContent = '↻ Atualizar'; }, 1800));
     } else {
       renderAll();
       btn.textContent = '✓ Atualizado';
-      setTimeout(()=>{ btn.textContent = '↻ Atualizar dados'; }, 1500);
+      setTimeout(()=>{ btn.textContent = '↻ Atualizar'; }, 1500);
     }
   });
 }
